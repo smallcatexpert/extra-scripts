@@ -893,10 +893,10 @@ check_config() {
         echo "ERROR: Your source directory ($destination_dir) is not set please check your configuration"
         exit 0
     fi
-    # Check if 7zip command is available if compress is set to true
+    # Check if Zstandard is available if compress is set to true
     if [ "$compress" == "true" ]; then
-        command -v 7z >/dev/null 2>&1 || {
-            echo -e "7Zip is not installed.\nPlease install 7Zip and rerun.\nIf on unRaid 7Zip can be found through NerdPack/NerdTools in the UnRaid appstore" >&2
+        command -v zstd >/dev/null 2>&1 || {
+            echo -e "Zstandard is not installed. Please install zstd and rerun." >&2
             exit 0
         }
     fi
