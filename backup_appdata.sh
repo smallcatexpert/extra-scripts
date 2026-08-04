@@ -195,19 +195,19 @@ create_backup() {
         verbose_output "Backing up and compressing $container_name..."
         # check if dry_run is set to true
         if [ "$dry_run" == "true" ]; then
-            # if yes set extension to tar.7z.dry_run
-            extension="tar.7z.dry_run"
+            # if yes set extension to tar.zst.dry_run
+            extension="tar.zst.dry_run"
             dry_run 
         else
             # if dry_run is set to false
-            extension="tar.7z"
+            extension="tar.zst"
             # check if exclude_file is set and exists
             if [ -n "$exclude_file" ] && [ -f "$exclude_file" ]; then
                 # if yes use it to exclude files from backup
-                tar --ignore-failed-read -cf - --exclude-from="$exclude_file" "$source_dir" | 7z a -si -t7z -m0=lzma2 -mx=1 -md=32m -mfb=64 -mmt=on -ms=off "$backup_file.$extension"
+                tar --ignore-failed-read -cf - --exclude-from="$exclude_file" "$source_dir" | ztsd -T0 -3 -q -o "$backup_file.$extension"
             else
                 # if not just backup the source_dir
-                tar --ignore-failed-read -cf - "$source_dir" | 7z a -si -t7z -m0=lzma2 -mx=1 -md=32m -mfb=64 -mmt=on -ms=off "$backup_file.$extension"
+                tar --ignore-failed-read -cf - "$source_dir" | ztsd -T0 -3 -q -o "$backup_file.$extension"
             fi
         fi
         # print message that compression is complete
