@@ -190,29 +190,63 @@ create_backup() {
     # Get the name of the source directory
     source_dir=$(basename "$source_dir")
 
-    if [ "$compress" == "true" ]; then
-        # If compress option is set to true
-        verbose_output "Backing up and compressing $container_name..."
-        # check if dry_run is set to true
-        if [ "$dry_run" == "true" ]; then
-            # if yes set extension to tar.zst.dry_run
-            extension="tar.zst.dry_run"
-            dry_run 
-        else
-            # if dry_run is set to false
-            extension="tar.zst"
-            # check if exclude_file is set and exists
-            if [ -n "$exclude_file" ] && [ -f "$exclude_file" ]; then
-                # if yes use it to exclude files from backup
-                tar --ignore-failed-read -cf - --exclude-from="$exclude_file" "$source_dir" | ztsd -T0 -3 -q -o "$backup_file.$extension"
-            else
-                # if not just backup the source_dir
-                tar --ignore-failed-read -cf - "$source_dir" | ztsd -T0 -3 -q -o "$backup_file.$extension"
-            fi
-        fi
-        # print message that compression is complete
-        verbose_output "Compression of $container_name complete"
+if [ "$compress" == "true" ]; then
+    verbose_output "Backing up and compressing $container_name..."
+
+    if [ "$dry_run" == "true" ]; then
+        extension="tar.zst.dry_run"
+        dry_run
     else
+        extension="tar.zst"
+
+        output_file="$backup_file.$extension"
+        partial_file="$output_file.partial"
+
+        # Remove leftovers from a previous failed attempt.
+        rm -f "$partial_file"
+
+        verbose_output "Creating Zstandard archive for $container_name..."
+
+        if [ -n "$exclude_file" ] && [ -f "$exclude_file" ]; then
+            tar --ignore-failed-read \
+                --exclude-from="$exclude_file" \
+                -cf - "$source_dir" |
+                zstd --threads=0 -3 -f -o "$partial_file"
+        else
+            tar --ignore-failed-read \
+                -cf - "$source_dir" |
+                zstd --threads=0 -3 -f -o "$partial_file"
+        fi
+
+        pipeline_status=("${PIPESTATUS[@]}")
+        tar_status="${pipeline_status[0]}"
+        zstd_status="${pipeline_status[1]}"
+
+        if [ "$tar_status" -ne 0 ] || [ "$zstd_status" -ne 0 ]; then
+            echo "ERROR: Backup failed for $container_name" >&2
+            echo "tar exit code: $tar_status" >&2
+            echo "zstd exit code: $zstd_status" >&2
+            rm -f "$partial_file"
+            return 1
+        fi
+
+        if [ ! -s "$partial_file" ]; then
+            echo "ERROR: Archive is empty for $container_name" >&2
+            rm -f "$partial_file"
+            return 1
+        fi
+
+        if ! zstd -t "$partial_file"; then
+            echo "ERROR: Zstandard verification failed for $container_name" >&2
+            rm -f "$partial_file"
+            return 1
+        fi
+
+        mv -f "$partial_file" "$output_file"
+
+        verbose_output "Compression of $container_name complete"
+    fi
+else
         # if compress option is set to false
         verbose_output "Backing up $container_name"
         # check if dry_run is set to true
