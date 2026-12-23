@@ -21,21 +21,21 @@ A collection of customizable Bash scripts designed to simplify and automate back
 
 ## 🧩 Config Files
 
-- `backup-plex-example.conf`  
+- `backup_plex.sample.conf`
   Sample config file for `backup_plex.sh`.
 
 - `backup_appdata.sample.conf`  
   Sample config file for `backup_appdata.sh`.
 
 - `exclude-file.txt`  
-  Example list of paths to exclude during backup (used by `rsync`).
+  Example list of paths to exclude during backup (used by `tar` when configured in the appdata backup).
 
 ## 🚀 Getting Started
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Drazzilb08/extra-scripts.git
+git clone https://github.com/smallcatexpert/extra-scripts.git
 cd extra-scripts
 ```
 
@@ -45,33 +45,25 @@ cd extra-scripts
 chmod +x backup_plex.sh backup_appdata.sh backup_folder.sh
 ```
 
-### 3. Configure the scripts
-- Edit the sample config files (`backup-plex-example.conf`, `backup_appdata.sample.conf`) to suit your needs.
-- Rename them to `backup-plex.conf` and `backup_appdata.conf` respectively.
-- Update the paths and options in the config files as necessary.
-- For `backup_folder.sh`, you can directly edit the script to set the source and destination folders.
-- For `backup_appdata.sh`, you can directly edit the script to set the source and destination folders.
-- For `backup_plex.sh`, you can directly edit the script to set the source and destination folders.
+### 3. Prepare private settings
 
-### 4. Run the scripts
-- To back up Plex Media Server data:
-```bash
-./backup_plex.sh
-```
-- To back up application data:
-```bash
-./backup_appdata.sh
-```
-- To back up a specific folder:
-```bash
-./backup_folder.sh
-```
+Copy `backup_plex.sample.conf` to `backup_plex.conf` and `backup_appdata.sample.conf` to `backup_appdata.conf` beside the scripts. Both scripts source shell code from their config files. Use trusted copies, restrict access and keep them out of commits. Add `/backup_appdata.conf` to your local `.git/info/exclude` before entering private values because the tracked ignore file omits it.
 
-⚙️ Features
-•	Easy-to-edit config files
-•	Exclusion support using exclude-file.txt
-•	Clean, modular, and cron-job friendly
-•	Works great with Unraid, Linux servers, or NAS setups
+The appdata job requires Docker and an existing destination. Install `7z` if using appdata compression. Review paths, retention, compression, exclusions and container stop lists before running. Check that the destination has sufficient space. Use a dedicated backup destination for each job. Folder cleanup can delete older directories under the destination, including unrelated ones.
+
+### 4. Run one configured backup
+
+| Task | Example |
+| --- | --- |
+| Plex | `./backup_plex.sh` |
+| Docker appdata | `./backup_appdata.sh` |
+| One folder | `./backup_folder.sh -s /path/to/source -d /path/to/dedicated-backups -k 2` |
+
+Verify the archive and test restoration to a separate location before scheduling a job.
+
+### Poster renaming
+
+Install `requirements.txt` in a Python virtual environment. Review `dot.env` and configure `SOURCE_DIR` and `TMDB_API_KEY` privately in `.env`. Preview with `python idarr.py --dry-run` on a copy of the artwork before allowing renames.
 
 📝 License
 
